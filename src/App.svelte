@@ -21,6 +21,11 @@
   let yandexTokenSaved = $state(false);
   let yandexStatus = $state("");
   let yandexBusy = $state(false);
+  let soundcloudClientId = $state("");
+  let soundcloudClientSecret = $state("");
+  let soundcloudKeysSaved = $state(false);
+  let soundcloudStatus = $state("");
+  let soundcloudBusy = $state(false);
   const appWindow = getCurrentWindow();
 
   async function checkYandexToken() {
@@ -44,6 +49,37 @@
     finally { yandexBusy = false; }
   }
   checkYandexToken();
+  async function checkSoundCloudKeys() {
+    try { soundcloudKeysSaved = await invoke<boolean>("has_soundcloud_keys"); }
+    catch { soundcloudStatus = "Не удалось проверить защищённое хранилище Windows."; }
+  }
+  async function saveSoundCloudKeys() {
+    if (!soundcloudClientId.trim() || !soundcloudClientSecret.trim()) {
+      soundcloudStatus = "Заполни оба поля перед сохранением."; return;
+    }
+    soundcloudBusy = true; soundcloudStatus = "";
+    try {
+      await invoke("save_soundcloud_keys", {
+        clientId: soundcloudClientId.trim(),
+        clientSecret: soundcloudClientSecret.trim()
+      });
+      soundcloudClientId = ""; soundcloudClientSecret = "";
+      soundcloudKeysSaved = true;
+      soundcloudStatus = "Ключи SoundCloud сохранены в защищённом хранилище Windows.";
+    } catch (e) { soundcloudStatus = e instanceof Error ? e.message : "Не удалось сохранить ключи."; }
+    finally { soundcloudBusy = false; }
+  }
+  async function removeSoundCloudKeys() {
+    soundcloudBusy = true; soundcloudStatus = "";
+    try {
+      await invoke("delete_soundcloud_keys");
+      soundcloudKeysSaved = false;
+      soundcloudClientId = ""; soundcloudClientSecret = "";
+      soundcloudStatus = "Ключи SoundCloud удалены.";
+    } catch (e) { soundcloudStatus = e instanceof Error ? e.message : "Не удалось удалить ключи."; }
+    finally { soundcloudBusy = false; }
+  }
+  checkSoundCloudKeys();
 
   async function minimizeWindow() { await appWindow.minimize(); }
   async function toggleMaximizeWindow() { await appWindow.toggleMaximize(); }
@@ -122,7 +158,7 @@
       <button class:active={activeTab === "Любимые треки"} onclick={() => selectTab("Любимые треки")}><Heart size={18}/>Любимые треки</button>
       <button class:active={activeTab === "Плейлисты"} onclick={() => selectTab("Плейлисты")}><ListMusic size={18}/>Плейлисты</button>
     </nav>
-    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.5</div></div>
+    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.6</div></div>
   </aside>
 
   <main class="main">
@@ -167,6 +203,24 @@
           </div>
           {#if yandexStatus}<p role="status" style="margin-top:14px;">{yandexStatus}</p>{/if}
           <p style="font-size:12px;opacity:.7;margin-top:18px;">Не передавай токен другим людям и не публикуй его. Сохранение токена пока не подключает поиск или воспроизведение — это отдельный следующий этап интеграции.</p>
+        </div>
+        <div class="settings-panel" style="max-width:720px;padding:24px;margin-top:18px;border:1px solid var(--border);border-radius:18px;background:var(--panel);">
+          <h2>SoundCloud</h2>
+          <p>Вставь свои API-учётные данные. Оба значения сохраняются в системном хранилище Windows, а не в GitHub или localStorage.</p>
+          <div style="display:flex;gap:10px;align-items:center;margin:16px 0;">
+            <span class="status-dot" class:connected={soundcloudKeysSaved}></span>
+            <b>{soundcloudKeysSaved ? "Ключи сохранены на этом компьютере" : "Ключи не подключены"}</b>
+          </div>
+          <label for="soundcloud-client-id">Client ID</label>
+          <input id="soundcloud-client-id" type="password" autocomplete="off" spellcheck="false" bind:value={soundcloudClientId} placeholder="SoundCloud Client ID" style="width:100%;margin:10px 0;padding:13px;border-radius:10px;background:var(--surface);color:var(--text);border:1px solid var(--border);"/>
+          <label for="soundcloud-client-secret">Client Secret</label>
+          <input id="soundcloud-client-secret" type="password" autocomplete="off" spellcheck="false" bind:value={soundcloudClientSecret} placeholder="SoundCloud Client Secret" style="width:100%;margin:10px 0;padding:13px;border-radius:10px;background:var(--surface);color:var(--text);border:1px solid var(--border);"/>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="primary-btn" disabled={soundcloudBusy || !soundcloudClientId.trim() || !soundcloudClientSecret.trim()} onclick={saveSoundCloudKeys}>{soundcloudBusy ? "Сохранение..." : "Безопасно сохранить"}</button>
+            <button class="settings" disabled={soundcloudBusy || !soundcloudKeysSaved} onclick={removeSoundCloudKeys}>Удалить сохранённые ключи</button>
+          </div>
+          {#if soundcloudStatus}<p role="status" style="margin-top:14px;">{soundcloudStatus}</p>{/if}
+          <p style="font-size:12px;opacity:.7;margin-top:18px;">Не публикуй эти значения и не отправляй их в чат. Сохранение ключей пока не подключает поиск или воспроизведение SoundCloud; для этого нужна отдельная реализация с поддерживаемой авторизацией и доступом API.</p>
         </div>
       {:else if activeTab === "Любимые треки"}
         <div class="page-title"><div class="eyebrow muted">ТВОЯ КОЛЛЕКЦИЯ</div><h1>Любимые треки</h1><p>Композиции, которые ты отметил сердечком.</p></div>
