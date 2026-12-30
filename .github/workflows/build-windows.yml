@@ -4,6 +4,8 @@ name: Build VMusic for Windows
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - "v*"
 
