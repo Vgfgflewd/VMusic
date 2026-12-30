@@ -9,35 +9,10 @@ pub fn run() {
             delete_yandex_token,
             save_soundcloud_keys,
             has_soundcloud_keys,
-            delete_soundcloud_keys,
-            open_zvuk_window
-        ])
+            delete_soundcloud_keys,])
         .run(tauri::generate_context!())
         .expect("Не удалось запустить VMusic");
 }
-
-
- // Opens the official Zvuk website in its own VMusic WebView window.
- // Playback and account access remain handled by Zvuk itself.
- #[tauri::command]
- async fn open_zvuk_window(app: tauri::AppHandle) -> Result<(), String> {
-     if let Some(window) = app.get_webview_window("zvuk") {
-         window.show().map_err(|e| format!("Не удалось показать окно Звука: {e}"))?;
-         window.set_focus().map_err(|e| format!("Не удалось активировать окно Звука: {e}"))?;
-         return Ok(());
-     }
-
-     let url = tauri::WebviewUrl::External(
-         "https://zvuk.com/".parse().map_err(|e| format!("Некорректный адрес Звука: {e}"))?
-     );
-     tauri::WebviewWindowBuilder::new(&app, "zvuk", url)
-         .title("Звук — VMusic")
-         .inner_size(1180.0, 820.0)
-         .min_inner_size(800.0, 600.0)
-         .build()
-         .map(|_| ())
-         .map_err(|e| format!("Не удалось открыть окно Звука: {e}"))
- }
 
 // Токен хранится в системном хранилище учётных данных Windows,
 // а не в localStorage, настройках приложения или GitHub.
