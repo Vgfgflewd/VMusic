@@ -186,7 +186,7 @@
     <nav>
       <button class:active={activeTab === "Главная"} onclick={() => selectTab("Главная")}><House size={18}/>Главная</button>
       <button class:active={activeTab === "Поиск"} onclick={() => selectTab("Поиск")}><Search size={18}/>Поиск</button>
-      <button class:active={activeTab === "Звук"} onclick={openZvuk}><Music2 size={18}/>Звук</button>
+      <button class:active={activeTab === "Звук"} onclick={openZvuk} title="Открыть официальный сервис Звук в отдельном окне"><Music2 size={18}/>Звук</button>
       <button class:active={activeTab === "Моя коллекция"} onclick={() => selectTab("Моя коллекция")}><Library size={18}/>Моя коллекция</button>
     </nav>
     <div class="nav-label collection-label">ТВОЯ МУЗЫКА</div>
