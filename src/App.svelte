@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Headphones, Search, House, Library, Heart, ListMusic, Settings, Play, Pause, SkipBack, SkipForward, Volume2, Music2, Disc3, LoaderCircle, AlertCircle, Radio, Minus, Square, X } from "lucide-svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { invoke } from "@tauri-apps/api/core";
   import { searchTracks, streamUrl, artworkUrl, durationLabel, type Track } from "./lib/audius";
   import TrackRow from "./components/TrackRow.svelte";
   import YouTubeSearch from "./components/YouTubeSearch.svelte";
@@ -16,7 +17,33 @@
   let favorites = $state<string[]>([]);
   let recent = $state<Track[]>([]);
   let volume = $state(0.75);
+  let yandexToken = $state("");
+  let yandexTokenSaved = $state(false);
+  let yandexStatus = $state("");
+  let yandexBusy = $state(false);
   const appWindow = getCurrentWindow();
+
+  async function checkYandexToken() {
+    try { yandexTokenSaved = await invoke<boolean>("has_yandex_token"); }
+    catch { yandexStatus = "Не удалось проверить защищённое хранилище Windows."; }
+  }
+  async function saveYandexToken() {
+    if (!yandexToken.trim()) { yandexStatus = "Вставь токен в поле перед сохранением."; return; }
+    yandexBusy = true; yandexStatus = "";
+    try {
+      await invoke("save_yandex_token", { token: yandexToken.trim() });
+      yandexToken = ""; yandexTokenSaved = true;
+      yandexStatus = "Токен сохранён в защищённом хранилище Windows.";
+    } catch (e) { yandexStatus = e instanceof Error ? e.message : "Не удалось сохранить токен."; }
+    finally { yandexBusy = false; }
+  }
+  async function removeYandexToken() {
+    yandexBusy = true; yandexStatus = "";
+    try { await invoke("delete_yandex_token"); yandexTokenSaved = false; yandexToken = ""; yandexStatus = "Токен удалён из хранилища Windows."; }
+    catch (e) { yandexStatus = e instanceof Error ? e.message : "Не удалось удалить токен."; }
+    finally { yandexBusy = false; }
+  }
+  checkYandexToken();
 
   async function minimizeWindow() { await appWindow.minimize(); }
   async function toggleMaximizeWindow() { await appWindow.toggleMaximize(); }
@@ -95,13 +122,13 @@
       <button class:active={activeTab === "Любимые треки"} onclick={() => selectTab("Любимые треки")}><Heart size={18}/>Любимые треки</button>
       <button class:active={activeTab === "Плейлисты"} onclick={() => selectTab("Плейлисты")}><ListMusic size={18}/>Плейлисты</button>
     </nav>
-    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.3</div></div>
+    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.5</div></div>
   </aside>
 
   <main class="main">
     <header class="topbar">
       <div class="breadcrumb">VMusic <span>/</span> {activeTab}</div>
-      <div class="top-actions"><span class="open-label"><Radio size={15}/> Audius + YouTube</span><button class="settings" title="Настройки YouTube" onclick={() => selectTab("Поиск")}><Settings size={19}/></button></div>
+      <div class="top-actions"><span class="open-label"><Radio size={15}/> Audius + YouTube</span><button class="settings" title="Настройки YouTube" onclick={() => selectTab("Настройки")}><Settings size={19}/></button></div>
     </header>
 
     <section class="content">
@@ -123,6 +150,24 @@
         {#if error}<div class="error"><AlertCircle size={18}/>{error}</div>{/if}
         {#if tracks.length}<div class="results-heading"><h2>Результаты Audius</h2><span>{tracks.length} треков</span></div><div class="track-list">{#each tracks as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{:else if !loading && !error}<div class="empty-state"><div class="empty-icon"><Music2 size={30}/></div><h3>Что будем слушать?</h3><p>Введи название композиции или имя исполнителя.</p></div>{/if}
         <YouTubeSearch />
+      {:else if activeTab === "Настройки"}
+        <div class="page-title"><div class="eyebrow muted">ПОДКЛЮЧЕНИЕ И АККАУНТЫ</div><h1>Настройки</h1><p>Защищённое хранение данных музыкальных сервисов на этом компьютере.</p></div>
+        <div class="settings-panel" style="max-width:720px;padding:24px;border:1px solid var(--border);border-radius:18px;background:var(--panel);">
+          <h2>Яндекс Музыка</h2>
+          <p>Токен будет храниться в системном хранилище учётных данных Windows. Он не попадёт в GitHub, обычные настройки приложения или localStorage.</p>
+          <div style="display:flex;gap:10px;align-items:center;margin:16px 0;">
+            <span class="status-dot" class:connected={yandexTokenSaved}></span>
+            <b>{yandexTokenSaved ? "Токен сохранён на этом компьютере" : "Токен не подключён"}</b>
+          </div>
+          <label for="yandex-token">Токен Яндекс Музыки</label>
+          <input id="yandex-token" type="password" autocomplete="off" spellcheck="false" bind:value={yandexToken} placeholder="Вставь токен локально на своём компьютере" style="width:100%;margin:10px 0;padding:13px;border-radius:10px;background:var(--surface);color:var(--text);border:1px solid var(--border);"/>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="primary-btn" disabled={yandexBusy || !yandexToken.trim()} onclick={saveYandexToken}>{yandexBusy ? "Сохранение..." : "Безопасно сохранить"}</button>
+            <button class="settings" disabled={yandexBusy || !yandexTokenSaved} onclick={removeYandexToken}>Удалить сохранённый токен</button>
+          </div>
+          {#if yandexStatus}<p role="status" style="margin-top:14px;">{yandexStatus}</p>{/if}
+          <p style="font-size:12px;opacity:.7;margin-top:18px;">Не передавай токен другим людям и не публикуй его. Сохранение токена пока не подключает поиск или воспроизведение — это отдельный следующий этап интеграции.</p>
+        </div>
       {:else if activeTab === "Любимые треки"}
         <div class="page-title"><div class="eyebrow muted">ТВОЯ КОЛЛЕКЦИЯ</div><h1>Любимые треки</h1><p>Композиции, которые ты отметил сердечком.</p></div>
         {@const favTracks = [...tracks, ...recent].filter((t, i, a) => favorites.includes(t.id) && a.findIndex(x => x.id === t.id) === i)}
