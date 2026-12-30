@@ -77,7 +77,7 @@
 
 <section class="yt-panel">
   <div class="yt-heading">
-    <div><div class="yt-eyebrow"><Youtube size={14}/> ДОПОЛНИТЕЛЬНЫЙ КАТАЛОГ</div><h2>Поиск на YouTube</h2><p>Ищи музыкальные видео и включай их в официальном плеере YouTube.</p></div>
+    <div><div class="yt-eyebrow"><Youtube size={14}/> ОСНОВНОЙ МУЗЫКАЛЬНЫЙ КАТАЛОГ</div><h2>Поиск музыки</h2><p>Ищи музыку и включай её прямо внутри VMusic с помощью встроенного плеера YouTube.</p></div>
     <button class="yt-settings" onclick={() => showSettings = !showSettings}><KeyRound size={15}/> API-ключ</button>
   </div>
 
