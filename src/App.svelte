@@ -180,7 +180,7 @@
       <button class:active={activeTab === "Любимые треки"} onclick={() => selectTab("Любимые треки")}><Heart size={18}/>Любимые треки</button>
       <button class:active={activeTab === "Плейлисты"} onclick={() => selectTab("Плейлисты")}><ListMusic size={18}/>Плейлисты</button>
     </nav>
-    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.6</div></div>
+    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.7</div></div>
   </aside>
 
   <main class="main">
