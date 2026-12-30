@@ -31,6 +31,7 @@
   let soundcloudKeysSaved = $state(false);
   let soundcloudStatus = $state("");
   let soundcloudBusy = $state(false);
+  let zvukStatus = $state("");
   const appWindow = getCurrentWindow();
 
   async function checkYandexToken() {
@@ -91,6 +92,12 @@
     const target = event.target as HTMLElement;
     if (target.closest("button")) return;
     void appWindow.startDragging();
+  }
+  async function openZvuk() {
+    activeTab = "Звук";
+    zvukStatus = "";
+    try { await invoke("open_zvuk_window"); }
+    catch (e) { zvukStatus = e instanceof Error ? e.message : "Не удалось открыть официальный сервис Звук."; }
   }
   async function minimizeWindow() { await appWindow.minimize(); }
   async function toggleMaximizeWindow() { await appWindow.toggleMaximize(); }
@@ -179,6 +186,7 @@
     <nav>
       <button class:active={activeTab === "Главная"} onclick={() => selectTab("Главная")}><House size={18}/>Главная</button>
       <button class:active={activeTab === "Поиск"} onclick={() => selectTab("Поиск")}><Search size={18}/>Поиск</button>
+      <button class:active={activeTab === "Звук"} onclick={openZvuk}><Music2 size={18}/>Звук</button>
       <button class:active={activeTab === "Моя коллекция"} onclick={() => selectTab("Моя коллекция")}><Library size={18}/>Моя коллекция</button>
     </nav>
     <div class="nav-label collection-label">ТВОЯ МУЗЫКА</div>
@@ -186,13 +194,13 @@
       <button class:active={activeTab === "Любимые треки"} onclick={() => selectTab("Любимые треки")}><Heart size={18}/>Любимые треки</button>
       <button class:active={activeTab === "Плейлисты"} onclick={() => selectTab("Плейлисты")}><ListMusic size={18}/>Плейлисты</button>
     </nav>
-    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.8</div></div>
+    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.9</div></div>
   </aside>
 
   <main class="main">
     <header class="topbar">
       <div class="breadcrumb">VMusic <span>/</span> {activeTab}</div>
-      <div class="top-actions"><span class="open-label"><Radio size={15}/> Audius + YouTube</span><button class="settings" title="Настройки YouTube" onclick={() => selectTab("Настройки")}><Settings size={19}/></button></div>
+      <div class="top-actions"><span class="open-label"><Radio size={15}/> Audius + YouTube + Звук</span><button class="settings" title="Настройки YouTube" onclick={() => selectTab("Настройки")}><Settings size={19}/></button></div>
     </header>
 
     <section class="content">
@@ -224,12 +232,21 @@
             <Search size={22}/><input bind:value={query} placeholder="Например, CUPSIZE, Кишлак или название трека..." aria-label="Поиск музыки"/>
             <button disabled={loading || !query.trim()}>{#if loading}<LoaderCircle class="spin" size={17}/>{:else}<Search size={16}/> Найти{/if}</button>
           </form>
-          <div class="source-row"><div class="source-caption">ИСТОЧНИКИ</div><div class="source-picker">{#each ["Audius", "YouTube"] as source}<label class:source-active={selectedSources.includes(source)}><input type="checkbox" checked={selectedSources.includes(source)} onchange={(e) => selectedSources = e.currentTarget.checked ? [...selectedSources, source] : selectedSources.filter(x => x !== source)}/><span class="source-check">{#if selectedSources.includes(source)}✓{:else}+{/if}</span>{source}</label>{/each}<span class="source-unavailable" title="Интеграция пока не подключена">Звук · скоро</span></div></div>
+          <div class="source-row"><div class="source-caption">ИСТОЧНИКИ</div><div class="source-picker">{#each ["Audius", "YouTube"] as source}<label class:source-active={selectedSources.includes(source)}><input type="checkbox" checked={selectedSources.includes(source)} onchange={(e) => selectedSources = e.currentTarget.checked ? [...selectedSources, source] : selectedSources.filter(x => x !== source)}/><span class="source-check">{#if selectedSources.includes(source)}✓{:else}+{/if}</span>{source}</label>{/each}<button class="source-zvuk" onclick={openZvuk}><Music2 size={13}/> Открыть Звук ↗</button></div></div>
           <div class="search-suggestions"><span>ПОПРОБУЙ НАЙТИ</span>{#each ["CUPSIZE", "Кишлак", "madk1d", "тёмный принц"] as artist}<button onclick={() => { query = artist; search(); }}>{artist}<span>↗</span></button>{/each}</div>
         </div>
         {#if error}<div class="error"><AlertCircle size={18}/>{error}</div>{/if}
         {#if tracks.length}<div class="results-heading"><div><div class="search-section-kicker">ГОТОВО К ПРОСЛУШИВАНИЮ</div><h2>Результаты поиска</h2></div><span>{tracks.length} треков · Audius</span></div><div class="track-list">{#each tracks as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{:else if !loading && !error}<div class="empty-state search-empty"><div class="empty-icon"><Music2 size={30}/></div><h3>С чего начнём?</h3><p>Введи имя исполнителя или название песни — поиск покажет доступные совпадения.</p></div>{/if}
         <div class="youtube-search-wrap"><div class="search-section-kicker">ВИДЕО И МУЗЫКА</div><YouTubeSearch /></div>
+      {:else if activeTab === "Звук"}
+        <div class="page-title"><div class="eyebrow muted">ОФИЦИАЛЬНЫЙ МУЗЫКАЛЬНЫЙ СЕРВИС</div><h1>Звук</h1><p>Открывай каталог Звука и слушай музыку через официальный веб-сервис.</p></div>
+        <div class="zvuk-launch-card">
+          <div class="zvuk-launch-icon"><Music2 size={30}/></div>
+          <div class="zvuk-launch-copy"><h2>Звук внутри VMusic</h2><p>Официальный сайт откроется в отдельном окне приложения. Войди в свой аккаунт Звука там, чтобы искать музыку и слушать её с учётом доступных для аккаунта функций.</p>
+          <button class="primary-btn" onclick={openZvuk}><Music2 size={16}/> Открыть Звук</button></div>
+          <div class="zvuk-note">Важно: воспроизведение выполняется официальным плеером Звука, а не нижней панелью VMusic. Мы не извлекаем аудиопотоки и не используем скрытые методы доступа.</div>
+        </div>
+        {#if zvukStatus}<div class="error"><AlertCircle size={18}/>{zvukStatus}</div>{/if}
       {:else if activeTab === "Настройки"}
         <div class="page-title"><div class="eyebrow muted">ПОДКЛЮЧЕНИЕ И АККАУНТЫ</div><h1>Настройки</h1><p>Защищённое хранение данных музыкальных сервисов на этом компьютере.</p></div>
         <div class="settings-panel" style="max-width:720px;padding:24px;border:1px solid var(--border);border-radius:18px;background:var(--panel);">
