@@ -32,7 +32,20 @@ export async function searchTracks(query: string): Promise<Track[]> {
 export async function streamUrl(trackId: string): Promise<string> {
   const url = new URL(`${API_BASE}/tracks/${encodeURIComponent(trackId)}/stream`);
   url.searchParams.set("app_name", APP_NAME);
-  return url.toString();
+  // Ask Audius for the final media URL instead of relying on the WebView
+  // to follow the API's 302 redirect when assigning HTMLAudioElement.src.
+  url.searchParams.set("no_redirect", "true");
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Audius не смог подготовить аудиопоток: ${response.status}`);
+  }
+
+  const json = await response.json();
+  if (typeof json.data !== "string" || !json.data.startsWith("http")) {
+    throw new Error("Audius не вернул прямую ссылку на аудио");
+  }
+  return json.data;
 }
 
 export function artworkUrl(track: Track): string {
