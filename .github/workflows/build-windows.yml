@@ -1,6 +1,6 @@
 
 name: Build VMusic for Windows
-# Trigger build for VMusic 0.1.4 with YouTube search integration
+# Trigger build for VMusic 0.1.4 YouTube integration installer
 
 on:
   workflow_dispatch:
