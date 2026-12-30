@@ -1,0 +1,115 @@
+<script lang="ts">
+  import { Headphones, Search, House, Library, Heart, ListMusic, Settings, Play, Pause, SkipBack, SkipForward, Volume2, Music2, Disc3, LoaderCircle, AlertCircle, Radio } from "lucide-svelte";
+  import { searchTracks, streamUrl, artworkUrl, durationLabel, type Track } from "./lib/audius";
+  import TrackRow from "./components/TrackRow.svelte";
+
+  let query = $state("");
+  let tracks = $state<Track[]>([]);
+  let current = $state<Track | null>(null);
+  let playing = $state(false);
+  let loading = $state(false);
+  let error = $state("");
+  let audio: HTMLAudioElement;
+  let activeTab = $state("Главная");
+  let favorites = $state<string[]>([]);
+  let recent = $state<Track[]>([]);
+  let volume = $state(0.75);
+
+  async function search() {
+    if (!query.trim()) return;
+    loading = true; error = "";
+    try { tracks = await searchTracks(query.trim()); if (!tracks.length) error = "Ничего не найдено. Попробуй другой запрос."; }
+    catch (e) { error = e instanceof Error ? e.message : "Не удалось выполнить поиск."; }
+    finally { loading = false; }
+  }
+
+  async function play(track: Track) {
+    try {
+      if (current?.id === track.id && audio) {
+        if (audio.paused) { await audio.play(); playing = true; } else { audio.pause(); playing = false; }
+        return;
+      }
+      current = track;
+      const url = await streamUrl(track.id);
+      audio.src = url;
+      audio.volume = volume;
+      await audio.play();
+      playing = true;
+      recent = [track, ...recent.filter(t => t.id !== track.id)].slice(0, 20);
+    } catch { error = "Не удалось запустить воспроизведение этого трека."; playing = false; }
+  }
+
+  function toggleFavorite(track: Track) {
+    favorites = favorites.includes(track.id) ? favorites.filter(id => id !== track.id) : [...favorites, track.id];
+  }
+  function toggleCurrent() { if (current) play(current); }
+  function onEnded() { playing = false; }
+  function fmt(t: Track | null) { return durationLabel(t?.duration); }
+  function selectTab(tab: string) { activeTab = tab; if (tab === "Главная") query = ""; }
+  $effect(() => { if (audio) audio.volume = volume; });
+</script>
+
+<svelte:head><title>VMusic — твоя музыка</title><meta name="description" content="VMusic — музыкальный плеер" /></svelte:head>
+<audio bind:this={audio} onended={onEnded}></audio>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark"><Headphones size={23}/></div><span>VMusic</span></div>
+    <div class="nav-label">МЕНЮ</div>
+    <nav>
+      <button class:active={activeTab === "Главная"} onclick={() => selectTab("Главная")}><House size={18}/>Главная</button>
+      <button class:active={activeTab === "Поиск"} onclick={() => selectTab("Поиск")}><Search size={18}/>Поиск</button>
+      <button class:active={activeTab === "Моя коллекция"} onclick={() => selectTab("Моя коллекция")}><Library size={18}/>Моя коллекция</button>
+    </nav>
+    <div class="nav-label collection-label">ТВОЯ МУЗЫКА</div>
+    <nav>
+      <button class:active={activeTab === "Любимые треки"} onclick={() => selectTab("Любимые треки")}><Heart size={18}/>Любимые треки</button>
+      <button class:active={activeTab === "Плейлисты"} onclick={() => selectTab("Плейлисты")}><ListMusic size={18}/>Плейлисты</button>
+    </nav>
+    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.0</div></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb">VMusic <span>/</span> {activeTab}</div>
+      <div class="top-actions"><span class="open-label"><Radio size={15}/> Открытый каталог</span><button class="settings" title="Настройки"><Settings size={19}/></button></div>
+    </header>
+
+    <section class="content">
+      {#if activeTab === "Главная"}
+        <div class="hero">
+          <div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> ТВОЯ МУЗЫКА — ТВОИ ПРАВИЛА</div><h1>Слушай то,<br/>что <span>любишь.</span></h1><p>Открывай новые треки, находи любимых исполнителей и собирай свою музыкальную коллекцию.</p><button class="primary-btn" onclick={() => selectTab("Поиск")}><Search size={17}/> Найти музыку</button></div>
+          <div class="hero-art"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="vinyl"><div class="vinyl-center"><Headphones size={38}/></div></div><div class="floating-note">♫</div></div>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow muted">НАЧНИ ЗДЕСЬ</div><h2>Открой для себя музыку</h2></div></div>
+        <div class="quick-grid">
+          <button class="quick-card" onclick={() => { selectTab("Поиск"); query = "Russian pop"; }}><div class="quick-icon purple"><Search size={22}/></div><div><b>Найти треки</b><small>Поиск по каталогу</small></div><span class="card-arrow">↗</span></button>
+          <button class="quick-card" onclick={() => selectTab("Любимые треки")}><div class="quick-icon pink"><Heart size={22}/></div><div><b>Избранное</b><small>Твои любимые композиции</small></div><span class="card-arrow">↗</span></button>
+          <button class="quick-card" onclick={() => selectTab("Моя коллекция")}><div class="quick-icon blue"><Library size={22}/></div><div><b>Моя коллекция</b><small>Недавно прослушанное</small></div><span class="card-arrow">↗</span></button>
+        </div>
+        {#if recent.length}<div class="section-heading recent-heading"><div><div class="eyebrow muted">ВОЗВРАЩАЙСЯ К ЛЮБИМОМУ</div><h2>Недавно прослушанное</h2></div></div><div class="track-list">{#each recent.slice(0,5) as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{/if}
+      {:else if activeTab === "Поиск"}
+        <div class="page-title"><div class="eyebrow muted">МУЗЫКАЛЬНЫЙ КАТАЛОГ</div><h1>Поиск музыки</h1><p>Найди треки и исполнителей, которые тебе нравятся.</p></div>
+        <form class="search-box" onsubmit={(e) => { e.preventDefault(); search(); }}><Search size={21}/><input bind:value={query} placeholder="Название трека или исполнитель..." aria-label="Поиск музыки"/><button disabled={loading || !query.trim()}>{#if loading}<LoaderCircle class="spin" size={17}/>{:else}Найти{/if}</button></form>
+        {#if error}<div class="error"><AlertCircle size={18}/>{error}</div>{/if}
+        {#if tracks.length}<div class="results-heading"><h2>Результаты поиска</h2><span>{tracks.length} треков</span></div><div class="track-list">{#each tracks as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{:else if !loading && !error}<div class="empty-state"><div class="empty-icon"><Music2 size={30}/></div><h3>Что будем слушать?</h3><p>Введи название композиции или имя исполнителя.</p></div>{/if}
+      {:else if activeTab === "Любимые треки"}
+        <div class="page-title"><div class="eyebrow muted">ТВОЯ КОЛЛЕКЦИЯ</div><h1>Любимые треки</h1><p>Композиции, которые ты отметил сердечком.</p></div>
+        {@const favTracks = [...tracks, ...recent].filter((t, i, a) => favorites.includes(t.id) && a.findIndex(x => x.id === t.id) === i)}
+        {#if favTracks.length}<div class="track-list">{#each favTracks as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{:else}<div class="empty-state"><div class="empty-icon"><Heart size={30}/></div><h3>Здесь пока пусто</h3><p>Нажимай на сердечко рядом с треком, чтобы добавить его сюда.</p></div>{/if}
+      {:else if activeTab === "Моя коллекция" || activeTab === "Плейлисты"}
+        <div class="page-title"><div class="eyebrow muted">ТВОЯ МУЗЫКА</div><h1>{activeTab}</h1><p>Твоя музыкальная библиотека на этом устройстве.</p></div>
+        <div class="empty-state"><div class="empty-icon"><Disc3 size={30}/></div><h3>Коллекция начинается здесь</h3><p>Найди музыку и добавляй понравившиеся треки в избранное.</p><button class="primary-btn" onclick={() => selectTab("Поиск")}><Search size={17}/> Перейти к поиску</button></div>
+      {/if}
+    </section>
+  </main>
+
+  <footer class="player">
+    <div class="now-playing">
+      {#if current}<div class="cover">{#if artworkUrl(current)}<img src={artworkUrl(current)} alt="Обложка"/> {:else}<Music2 size={22}/>{/if}</div><div class="now-meta"><b>{current.title}</b><small>{current.user?.name ?? current.user?.handle ?? "Неизвестный исполнитель"}</small></div><button class="like-btn" class:liked={favorites.includes(current.id)} onclick={() => toggleFavorite(current)} title="В избранное"><Heart size={18} fill={favorites.includes(current.id) ? "currentColor" : "none"}/></button>{:else}<div class="cover placeholder"><Music2 size={22}/></div><div class="now-meta"><b>Ничего не играет</b><small>Выбери свой следующий трек</small></div>{/if}
+    </div>
+    <div class="player-center"><div class="controls"><button disabled={!current} title="Предыдущий трек"><SkipBack size={18}/></button><button class="play-btn" disabled={!current} onclick={toggleCurrent}>{#if playing}<Pause size={19} fill="currentColor"/>{:else}<Play size={19} fill="currentColor"/>{/if}</button><button disabled={!current} title="Следующий трек"><SkipForward size={18}/></button></div><div class="progress"><span>0:00</span><div class="progress-line"><div></div></div><span>{fmt(current ?? {})}</span></div></div>
+    <div class="player-volume"><Volume2 size={18}/><input type="range" min="0" max="1" step="0.01" bind:value={volume} aria-label="Громкость"/></div>
+  </footer>
+</div>
+
