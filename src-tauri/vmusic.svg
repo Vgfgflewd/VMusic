@@ -1,6 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#10131b"/>
-  <circle cx="256" cy="256" r="184" fill="#b9d96b"/>
-  <path d="M142 166h67l47 131 47-131h67L283 358h-55z" fill="#10131b"/>
-  <path d="M346 124a155 155 0 0 1 61 74" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity=".8"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17102d"/>
+      <stop offset=".55" stop-color="#080d20"/>
+      <stop offset="1" stop-color="#06172d"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d946ef"/>
+      <stop offset=".5" stop-color="#8255ff"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="note" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".58" stop-color="#e6e9ff"/>
+      <stop offset="1" stop-color="#9cecff"/>
+    </linearGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="13" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="177" fill="none" stroke="url(#ring)" stroke-width="9" opacity=".92"/>
+  <circle cx="256" cy="256" r="145" fill="none" stroke="url(#ring)" stroke-width="5" opacity=".35"/>
+  <path d="M108 195a166 166 0 0 1 294-54" fill="none" stroke="url(#ring)" stroke-width="11" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M404 317a166 166 0 0 1-292 57" fill="none" stroke="url(#ring)" stroke-width="11" stroke-linecap="round" filter="url(#glow)"/>
+  <path d="M225 165v190c0 31-24 55-57 55-27 0-48-17-48-41 0-28 25-49 57-49 10 0 19 2 27 6V180l166-35v151c0 31-24 55-57 55-27 0-48-17-48-41 0-28 25-49 57-49 10 0 19 2 27 6V178z" fill="url(#note)" filter="url(#glow)"/>
 </svg>
