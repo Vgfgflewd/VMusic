@@ -26,6 +26,9 @@ jobs:
       - name: Install frontend dependencies
         run: npm install
 
+      - name: Generate application icons
+        run: npm run tauri icon src-tauri/vmusic.svg
+
       - name: Build Windows installer
         run: npm run tauri build
 
