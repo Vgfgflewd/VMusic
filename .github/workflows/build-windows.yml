@@ -1,6 +1,6 @@
 
 name: Build VMusic for Windows
-# Trigger build for VMusic 0.1.2 refreshed icon and frameless desktop UI
+# Trigger build for VMusic 0.1.4 with YouTube search integration
 
 on:
   workflow_dispatch:
