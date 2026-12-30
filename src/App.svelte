@@ -3,6 +3,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { searchTracks, streamUrl, artworkUrl, durationLabel, type Track } from "./lib/audius";
   import TrackRow from "./components/TrackRow.svelte";
+  import YouTubeSearch from "./components/YouTubeSearch.svelte";
 
   let query = $state("");
   let tracks = $state<Track[]>([]);
@@ -94,13 +95,13 @@
       <button class:active={activeTab === "Любимые треки"} onclick={() => selectTab("Любимые треки")}><Heart size={18}/>Любимые треки</button>
       <button class:active={activeTab === "Плейлисты"} onclick={() => selectTab("Плейлисты")}><ListMusic size={18}/>Плейлисты</button>
     </nav>
-    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.2</div></div>
+    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.3</div></div>
   </aside>
 
   <main class="main">
     <header class="topbar">
       <div class="breadcrumb">VMusic <span>/</span> {activeTab}</div>
-      <div class="top-actions"><span class="open-label"><Radio size={15}/> Открытый каталог</span><button class="settings" title="Настройки"><Settings size={19}/></button></div>
+      <div class="top-actions"><span class="open-label"><Radio size={15}/> Audius + YouTube</span><button class="settings" title="Настройки YouTube" onclick={() => selectTab("Поиск")}><Settings size={19}/></button></div>
     </header>
 
     <section class="content">
@@ -120,7 +121,8 @@
         <div class="page-title"><div class="eyebrow muted">МУЗЫКАЛЬНЫЙ КАТАЛОГ</div><h1>Поиск музыки</h1><p>Найди треки и исполнителей, которые тебе нравятся.</p></div>
         <form class="search-box" onsubmit={(e) => { e.preventDefault(); search(); }}><Search size={21}/><input bind:value={query} placeholder="Название трека или исполнитель..." aria-label="Поиск музыки"/><button disabled={loading || !query.trim()}>{#if loading}<LoaderCircle class="spin" size={17}/>{:else}Найти{/if}</button></form>
         {#if error}<div class="error"><AlertCircle size={18}/>{error}</div>{/if}
-        {#if tracks.length}<div class="results-heading"><h2>Результаты поиска</h2><span>{tracks.length} треков</span></div><div class="track-list">{#each tracks as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{:else if !loading && !error}<div class="empty-state"><div class="empty-icon"><Music2 size={30}/></div><h3>Что будем слушать?</h3><p>Введи название композиции или имя исполнителя.</p></div>{/if}
+        {#if tracks.length}<div class="results-heading"><h2>Результаты Audius</h2><span>{tracks.length} треков</span></div><div class="track-list">{#each tracks as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{:else if !loading && !error}<div class="empty-state"><div class="empty-icon"><Music2 size={30}/></div><h3>Что будем слушать?</h3><p>Введи название композиции или имя исполнителя.</p></div>{/if}
+        <YouTubeSearch />
       {:else if activeTab === "Любимые треки"}
         <div class="page-title"><div class="eyebrow muted">ТВОЯ КОЛЛЕКЦИЯ</div><h1>Любимые треки</h1><p>Композиции, которые ты отметил сердечком.</p></div>
         {@const favTracks = [...tracks, ...recent].filter((t, i, a) => favorites.includes(t.id) && a.findIndex(x => x.id === t.id) === i)}
