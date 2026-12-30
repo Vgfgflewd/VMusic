@@ -1,5 +1,5 @@
 name: Build VMusic for Windows
-# Trigger build for VMusic 0.1.5 secure local credential storage
+# Trigger build for VMusic 0.1.6 secure SoundCloud credential storage
 
 on:
   workflow_dispatch:
