@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Headphones, Search, House, Library, Heart, ListMusic, Settings, Play, Pause, SkipBack, SkipForward, Volume2, Music2, Disc3, LoaderCircle, AlertCircle, Radio } from "lucide-svelte";
+  import { Headphones, Search, House, Library, Heart, ListMusic, Settings, Play, Pause, SkipBack, SkipForward, Volume2, Music2, Disc3, LoaderCircle, AlertCircle, Radio, Minus, Square, X } from "lucide-svelte";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
   import { searchTracks, streamUrl, artworkUrl, durationLabel, type Track } from "./lib/audius";
   import TrackRow from "./components/TrackRow.svelte";
 
@@ -14,6 +15,21 @@
   let favorites = $state<string[]>([]);
   let recent = $state<Track[]>([]);
   let volume = $state(0.75);
+  const appWindow = getCurrentWindow();
+
+  async function minimizeWindow() { await appWindow.minimize(); }
+  async function toggleMaximizeWindow() { await appWindow.toggleMaximize(); }
+  async function closeWindow() { await appWindow.close(); }
+  function onAudioError() {
+    if (!audio?.error) return;
+    const messages: Record<number, string> = {
+      2: "Проблема с сетью при загрузке аудио.",
+      3: "Не удалось декодировать аудиофайл.",
+      4: "Audius не предоставил совместимый аудиоформат для этого трека."
+    };
+    error = messages[audio.error.code] ?? "Ошибка загрузки аудио. Попробуй другой трек.";
+    playing = false;
+  }
 
   async function search() {
     if (!query.trim()) return;
@@ -36,7 +52,10 @@
       await audio.play();
       playing = true;
       recent = [track, ...recent.filter(t => t.id !== track.id)].slice(0, 20);
-    } catch { error = "Не удалось запустить воспроизведение этого трека."; playing = false; }
+    } catch (e) {
+      error = e instanceof Error ? e.message : "Не удалось запустить воспроизведение этого трека.";
+      playing = false;
+    }
   }
 
   function toggleFavorite(track: Track) {
@@ -50,7 +69,16 @@
 </script>
 
 <svelte:head><title>VMusic — твоя музыка</title><meta name="description" content="VMusic — музыкальный плеер" /></svelte:head>
-<audio bind:this={audio} onended={onEnded}></audio>
+<audio bind:this={audio} onended={onEnded} onerror={onAudioError}></audio>
+
+<div class="window-bar" data-tauri-drag-region>
+  <div class="window-brand" data-tauri-drag-region><span class="window-brand-mark">V</span><span data-tauri-drag-region>VMusic</span></div>
+  <div class="window-controls">
+    <button onclick={minimizeWindow} aria-label="Свернуть" title="Свернуть"><Minus size={15}/></button>
+    <button onclick={toggleMaximizeWindow} aria-label="Развернуть" title="Развернуть"><Square size={12}/></button>
+    <button class="close-window" onclick={closeWindow} aria-label="Закрыть" title="Закрыть"><X size={15}/></button>
+  </div>
+</div>
 
 <div class="app-shell">
   <aside class="sidebar">
@@ -66,7 +94,7 @@
       <button class:active={activeTab === "Любимые треки"} onclick={() => selectTab("Любимые треки")}><Heart size={18}/>Любимые треки</button>
       <button class:active={activeTab === "Плейлисты"} onclick={() => selectTab("Плейлисты")}><ListMusic size={18}/>Плейлисты</button>
     </nav>
-    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.0</div></div>
+    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.2</div></div>
   </aside>
 
   <main class="main">
