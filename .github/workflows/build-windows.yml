@@ -1,6 +1,5 @@
-
 name: Build VMusic for Windows
-# Trigger build for VMusic 0.1.4 YouTube integration installer
+# Trigger build for VMusic 0.1.5 secure local credential storage
 
 on:
   workflow_dispatch:
@@ -13,28 +12,21 @@ on:
 jobs:
   build:
     runs-on: windows-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-
       - name: Install frontend dependencies
         run: npm install
-
       - name: Generate application icons
         run: npm run tauri icon src-tauri/vmusic.svg
-
       - name: Build Windows installer
         run: npm run tauri build
-
       - name: Upload installers
         uses: actions/upload-artifact@v4
         with:
