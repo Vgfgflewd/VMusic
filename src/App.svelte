@@ -18,6 +18,7 @@
   let recent = $state<Track[]>([]);
   let volume = $state(0.75);
   let queue = $state<Track[]>([]);
+  let selectedSources = $state<string[]>(["Audius", "YouTube"]);
   let currentIndex = $state(-1);
   let currentTime = $state(0);
   let totalDuration = $state(0);
@@ -101,6 +102,7 @@
 
   async function search() {
     if (!query.trim()) return;
+    if (!selectedSources.includes("Audius")) { error = "Audius не выбран. Яндекс Музыка и SoundCloud пока не подключены к поисковому API; YouTube ищется в отдельном блоке ниже."; tracks = []; return; }
     loading = true; error = "";
     try { tracks = await searchTracks(query.trim()); queue = tracks; currentIndex = -1; if (!tracks.length) error = "Ничего не найдено. Попробуй другой запрос."; }
     catch (e) { error = e instanceof Error ? e.message : "Не удалось выполнить поиск."; }
@@ -202,6 +204,7 @@
         {#if recent.length}<div class="section-heading recent-heading"><div><div class="eyebrow muted">ВОЗВРАЩАЙСЯ К ЛЮБИМОМУ</div><h2>Недавно прослушанное</h2></div></div><div class="track-list">{#each recent.slice(0,5) as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{/if}
       {:else if activeTab === "Поиск"}
         <div class="page-title"><div class="eyebrow muted">МУЗЫКАЛЬНЫЙ КАТАЛОГ</div><h1>Поиск музыки</h1><p>Найди треки и исполнителей, которые тебе нравятся.</p></div>
+        <div class="source-picker"><span>Искать в:</span>{#each ["Audius", "YouTube", "Яндекс Музыка", "SoundCloud"] as source}<label><input type="checkbox" checked={selectedSources.includes(source)} onchange={(e) => selectedSources = e.currentTarget.checked ? [...selectedSources, source] : selectedSources.filter(x => x !== source)}/>{source}</label>{/each}</div>
         <form class="search-box" onsubmit={(e) => { e.preventDefault(); search(); }}><Search size={21}/><input bind:value={query} placeholder="Название трека или исполнитель..." aria-label="Поиск музыки"/><button disabled={loading || !query.trim()}>{#if loading}<LoaderCircle class="spin" size={17}/>{:else}Найти{/if}</button></form>
         {#if error}<div class="error"><AlertCircle size={18}/>{error}</div>{/if}
         {#if tracks.length}<div class="results-heading"><h2>Результаты Audius</h2><span>{tracks.length} треков</span></div><div class="track-list">{#each tracks as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{:else if !loading && !error}<div class="empty-state"><div class="empty-icon"><Music2 size={30}/></div><h3>Что будем слушать?</h3><p>Введи название композиции или имя исполнителя.</p></div>{/if}
