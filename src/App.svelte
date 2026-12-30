@@ -86,7 +86,13 @@
   }
   checkSoundCloudKeys();
 
-  function beginWindowDrag(event: PointerEvent) {\n    if (event.button !== 0) return;\n    const target = event.target as HTMLElement;\n    if (target.closest("button")) return;\n    void appWindow.startDragging();\n  }\n  async function minimizeWindow() { await appWindow.minimize(); }
+  function beginWindowDrag(event: PointerEvent) {
+    if (event.button !== 0) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button")) return;
+    void appWindow.startDragging();
+  }
+  async function minimizeWindow() { await appWindow.minimize(); }
   async function toggleMaximizeWindow() { await appWindow.toggleMaximize(); }
   async function closeWindow() { await appWindow.close(); }
   function onAudioError() {
