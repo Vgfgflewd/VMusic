@@ -66,3 +66,5 @@ body { min-width:760px; min-height:100vh; background:#090b12; }
 @media (max-width:1050px) {
   .main { height:calc(100vh - 130px); }
 }
+
+.source-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 13px;color:#a8aabd;font-size:11px}.source-picker>span{font-weight:700;color:#d4d7e7}.source-picker label{display:flex;align-items:center;gap:6px;margin:0;padding:7px 10px;border:1px solid #30364b;border-radius:9px;background:#121725;color:#c5c8d8;cursor:pointer}.source-picker input{accent-color:#9b83f5;margin:0}.seek-slider{flex:1;min-width:60px;height:4px;accent-color:#9b83f5;cursor:pointer}
