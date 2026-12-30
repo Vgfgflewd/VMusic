@@ -1,6 +1,6 @@
 [package]
 name = "vmusic"
-version = "0.2.0"
+version = "0.2.1"
 description = "VMusic — русскоязычный музыкальный плеер"
 authors = ["VMusic"]
 edition = "2021"
