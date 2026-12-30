@@ -1,5 +1,5 @@
-// Audius public discovery API. Hosts are discovered dynamically; no listener account is needed.
-const DISCOVERY = "https://api.audius.co";
+// Audius public REST API. Read-only catalog endpoints are available without listener registration.
+const API_BASE = "https://api.audius.co/v1";
 const APP_NAME = "vmusic_desktop";
 
 export type Track = {
@@ -11,34 +11,28 @@ export type Track = {
   permalink?: string;
 };
 
-let apiHost: string | null = null;
-
-async function host(): Promise<string> {
-  if (apiHost) return apiHost;
-  const response = await fetch(`${DISCOVERY}/`);
-  if (!response.ok) throw new Error("Не удалось найти музыкальный сервер Audius");
-  const data = await response.json();
-  const hosts: string[] = data.data?.map((x: { api: string }) => x.api) ?? [];
-  if (!hosts.length) throw new Error("Audius не вернул доступные серверы");
-  apiHost = hosts[0].replace(/\/$/, "");
-  return apiHost;
-}
-
 export async function searchTracks(query: string): Promise<Track[]> {
-  const base = await host();
-  const url = new URL(`${base}/v1/tracks/search`);
+  const url = new URL(`${API_BASE}/tracks/search`);
   url.searchParams.set("query", query);
   url.searchParams.set("app_name", APP_NAME);
   url.searchParams.set("limit", "25");
+
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`Ошибка поиска: ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`Ошибка поиска Audius: ${response.status}`);
+  }
+
   const json = await response.json();
-  return json.data ?? [];
+  if (!Array.isArray(json.data)) {
+    throw new Error("Audius вернул ответ в неожиданном формате");
+  }
+  return json.data;
 }
 
 export async function streamUrl(trackId: string): Promise<string> {
-  const base = await host();
-  return `${base}/v1/tracks/${encodeURIComponent(trackId)}/stream?app_name=${APP_NAME}`;
+  const url = new URL(`${API_BASE}/tracks/${encodeURIComponent(trackId)}/stream`);
+  url.searchParams.set("app_name", APP_NAME);
+  return url.toString();
 }
 
 export function artworkUrl(track: Track): string {
