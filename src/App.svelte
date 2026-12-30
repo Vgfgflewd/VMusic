@@ -17,6 +17,10 @@
   let favorites = $state<string[]>([]);
   let recent = $state<Track[]>([]);
   let volume = $state(0.75);
+  let queue = $state<Track[]>([]);
+  let currentIndex = $state(-1);
+  let currentTime = $state(0);
+  let totalDuration = $state(0);
   let yandexToken = $state("");
   let yandexTokenSaved = $state(false);
   let yandexStatus = $state("");
@@ -98,7 +102,7 @@
   async function search() {
     if (!query.trim()) return;
     loading = true; error = "";
-    try { tracks = await searchTracks(query.trim()); if (!tracks.length) error = "Ничего не найдено. Попробуй другой запрос."; }
+    try { tracks = await searchTracks(query.trim()); queue = tracks; currentIndex = -1; if (!tracks.length) error = "Ничего не найдено. Попробуй другой запрос."; }
     catch (e) { error = e instanceof Error ? e.message : "Не удалось выполнить поиск."; }
     finally { loading = false; }
   }
@@ -109,31 +113,47 @@
         if (audio.paused) { await audio.play(); playing = true; } else { audio.pause(); playing = false; }
         return;
       }
-      current = track;
+      const index = queue.findIndex(t => t.id === track.id);
+      if (index >= 0) currentIndex = index; else { queue = [track]; currentIndex = 0; }
+      current = track; currentTime = 0; totalDuration = track.duration ?? 0;
       const url = await streamUrl(track.id);
-      audio.src = url;
-      audio.volume = volume;
-      await audio.play();
-      playing = true;
+      audio.src = url; audio.volume = volume;
+      await audio.play(); playing = true;
       recent = [track, ...recent.filter(t => t.id !== track.id)].slice(0, 20);
     } catch (e) {
       error = e instanceof Error ? e.message : "Не удалось запустить воспроизведение этого трека.";
       playing = false;
     }
   }
+  async function playAt(index: number) {
+    if (index >= 0 && index < queue.length) await play(queue[index]);
+  }
+  async function nextTrack() {
+    if (!queue.length) return;
+    await playAt(currentIndex < 0 ? 0 : (currentIndex + 1) % queue.length);
+  }
+  async function previousTrack() {
+    if (!queue.length) return;
+    if (audio && audio.currentTime > 3) { audio.currentTime = 0; currentTime = 0; return; }
+    await playAt(currentIndex <= 0 ? queue.length - 1 : currentIndex - 1);
+  }
+  function onTimeUpdate() { if (audio) currentTime = audio.currentTime; }
+  function onLoadedMetadata() { if (audio && Number.isFinite(audio.duration)) totalDuration = audio.duration; }
+  function seekTo(value: string) { const n = Number(value); if (audio && Number.isFinite(n)) { audio.currentTime = n; currentTime = n; } }
+  function timeLabel(n: number) { return Number.isFinite(n) ? `${Math.floor(n/60)}:${String(Math.floor(n%60)).padStart(2,"0")}` : "0:00"; }
 
   function toggleFavorite(track: Track) {
     favorites = favorites.includes(track.id) ? favorites.filter(id => id !== track.id) : [...favorites, track.id];
   }
   function toggleCurrent() { if (current) play(current); }
-  function onEnded() { playing = false; }
+  function onEnded() { nextTrack(); }
   function fmt(t: Track | null) { return durationLabel(t?.duration); }
   function selectTab(tab: string) { activeTab = tab; if (tab === "Главная") query = ""; }
   $effect(() => { if (audio) audio.volume = volume; });
 </script>
 
 <svelte:head><title>VMusic — твоя музыка</title><meta name="description" content="VMusic — музыкальный плеер" /></svelte:head>
-<audio bind:this={audio} onended={onEnded} onerror={onAudioError}></audio>
+<audio bind:this={audio} onended={onEnded} ontimeupdate={onTimeUpdate} onloadedmetadata={onLoadedMetadata} onerror={onAudioError}></audio>
 
 <div class="window-bar" data-tauri-drag-region>
   <div class="window-brand" data-tauri-drag-region><span class="window-brand-mark">V</span><span data-tauri-drag-region>VMusic</span></div>
@@ -237,7 +257,7 @@
     <div class="now-playing">
       {#if current}<div class="cover">{#if artworkUrl(current)}<img src={artworkUrl(current)} alt="Обложка"/> {:else}<Music2 size={22}/>{/if}</div><div class="now-meta"><b>{current.title}</b><small>{current.user?.name ?? current.user?.handle ?? "Неизвестный исполнитель"}</small></div><button class="like-btn" class:liked={favorites.includes(current.id)} onclick={() => toggleFavorite(current)} title="В избранное"><Heart size={18} fill={favorites.includes(current.id) ? "currentColor" : "none"}/></button>{:else}<div class="cover placeholder"><Music2 size={22}/></div><div class="now-meta"><b>Ничего не играет</b><small>Выбери свой следующий трек</small></div>{/if}
     </div>
-    <div class="player-center"><div class="controls"><button disabled={!current} title="Предыдущий трек"><SkipBack size={18}/></button><button class="play-btn" disabled={!current} onclick={toggleCurrent}>{#if playing}<Pause size={19} fill="currentColor"/>{:else}<Play size={19} fill="currentColor"/>{/if}</button><button disabled={!current} title="Следующий трек"><SkipForward size={18}/></button></div><div class="progress"><span>0:00</span><div class="progress-line"><div></div></div><span>{fmt(current ?? {})}</span></div></div>
+    <div class="player-center"><div class="controls"><button disabled={!current || !queue.length} onclick={previousTrack} title="Предыдущий трек"><SkipBack size={18}/></button><button class="play-btn" disabled={!current} onclick={toggleCurrent}>{#if playing}<Pause size={19} fill="currentColor"/>{:else}<Play size={19} fill="currentColor"/>{/if}</button><button disabled={!current || !queue.length} onclick={nextTrack} title="Следующий трек"><SkipForward size={18}/></button></div><div class="progress"><span>{timeLabel(currentTime)}</span><input class="seek-slider" type="range" min="0" max={Math.max(totalDuration,0.1)} step="0.1" value={Math.min(currentTime,totalDuration || 0)} disabled={!current || !totalDuration} oninput={(e) => seekTo(e.currentTarget.value)} aria-label="Перемотка трека"/><span>{timeLabel(totalDuration)}</span></div></div>
     <div class="player-volume"><Volume2 size={18}/><input type="range" min="0" max="1" step="0.01" bind:value={volume} aria-label="Громкость"/></div>
   </footer>
 </div>
