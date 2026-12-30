@@ -86,7 +86,7 @@
   }
   checkSoundCloudKeys();
 
-  async function minimizeWindow() { await appWindow.minimize(); }
+  function beginWindowDrag(event: PointerEvent) {\n    if (event.button !== 0) return;\n    const target = event.target as HTMLElement;\n    if (target.closest("button")) return;\n    void appWindow.startDragging();\n  }\n  async function minimizeWindow() { await appWindow.minimize(); }
   async function toggleMaximizeWindow() { await appWindow.toggleMaximize(); }
   async function closeWindow() { await appWindow.close(); }
   function onAudioError() {
@@ -157,7 +157,7 @@
 <svelte:head><title>VMusic — твоя музыка</title><meta name="description" content="VMusic — музыкальный плеер" /></svelte:head>
 <audio bind:this={audio} onended={onEnded} ontimeupdate={onTimeUpdate} onloadedmetadata={onLoadedMetadata} onerror={onAudioError}></audio>
 
-<div class="window-bar" data-tauri-drag-region>
+<div class="window-bar" data-tauri-drag-region onpointerdown={beginWindowDrag}>
   <div class="window-brand" data-tauri-drag-region><span class="window-brand-mark">V</span><span data-tauri-drag-region>VMusic</span></div>
   <div class="window-controls">
     <button onclick={minimizeWindow} aria-label="Свернуть" title="Свернуть"><Minus size={15}/></button>
@@ -180,7 +180,7 @@
       <button class:active={activeTab === "Любимые треки"} onclick={() => selectTab("Любимые треки")}><Heart size={18}/>Любимые треки</button>
       <button class:active={activeTab === "Плейлисты"} onclick={() => selectTab("Плейлисты")}><ListMusic size={18}/>Плейлисты</button>
     </nav>
-    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.7</div></div>
+    <div class="sidebar-bottom"><div class="api-status"><span class="status-dot"></span><span>Музыкальный каталог</span></div><div class="version">VMusic · Версия 0.1.8</div></div>
   </aside>
 
   <main class="main">
@@ -203,12 +203,27 @@
         </div>
         {#if recent.length}<div class="section-heading recent-heading"><div><div class="eyebrow muted">ВОЗВРАЩАЙСЯ К ЛЮБИМОМУ</div><h2>Недавно прослушанное</h2></div></div><div class="track-list">{#each recent.slice(0,5) as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{/if}
       {:else if activeTab === "Поиск"}
-        <div class="page-title"><div class="eyebrow muted">МУЗЫКАЛЬНЫЙ КАТАЛОГ</div><h1>Поиск музыки</h1><p>Найди треки и исполнителей, которые тебе нравятся.</p></div>
-        <div class="source-picker"><span>Искать в:</span>{#each ["Audius", "YouTube", "Яндекс Музыка", "SoundCloud"] as source}<label><input type="checkbox" checked={selectedSources.includes(source)} onchange={(e) => selectedSources = e.currentTarget.checked ? [...selectedSources, source] : selectedSources.filter(x => x !== source)}/>{source}</label>{/each}</div>
-        <form class="search-box" onsubmit={(e) => { e.preventDefault(); search(); }}><Search size={21}/><input bind:value={query} placeholder="Название трека или исполнитель..." aria-label="Поиск музыки"/><button disabled={loading || !query.trim()}>{#if loading}<LoaderCircle class="spin" size={17}/>{:else}Найти{/if}</button></form>
+        <div class="search-hero">
+          <div class="search-hero-glow"></div>
+          <div class="search-hero-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span> ТВОЯ СЛЕДУЮЩАЯ ЛЮБИМАЯ ПЕСНЯ</div>
+            <h1>Найди свой<br/><span>звук.</span></h1>
+            <p>Ищи артистов, треки и новые открытия в подключённых музыкальных источниках.</p>
+          </div>
+          <div class="search-hero-art"><div class="search-disc"><div class="search-disc-core"><Music2 size={34}/></div></div><span class="search-spark spark-a">✦</span><span class="search-spark spark-b">♫</span></div>
+        </div>
+        <div class="search-workspace">
+          <div class="search-section-kicker">ПОИСК ПО КАТАЛОГУ</div>
+          <form class="search-box search-box-large" onsubmit={(e) => { e.preventDefault(); search(); }}>
+            <Search size={22}/><input bind:value={query} placeholder="Например, CUPSIZE, Кишлак или название трека..." aria-label="Поиск музыки"/>
+            <button disabled={loading || !query.trim()}>{#if loading}<LoaderCircle class="spin" size={17}/>{:else}<Search size={16}/> Найти{/if}</button>
+          </form>
+          <div class="source-row"><div class="source-caption">ИСТОЧНИКИ</div><div class="source-picker">{#each ["Audius", "YouTube"] as source}<label class:source-active={selectedSources.includes(source)}><input type="checkbox" checked={selectedSources.includes(source)} onchange={(e) => selectedSources = e.currentTarget.checked ? [...selectedSources, source] : selectedSources.filter(x => x !== source)}/><span class="source-check">{#if selectedSources.includes(source)}✓{:else}+{/if}</span>{source}</label>{/each}<span class="source-unavailable" title="Интеграция пока не подключена">Звук · скоро</span></div></div>
+          <div class="search-suggestions"><span>ПОПРОБУЙ НАЙТИ</span>{#each ["CUPSIZE", "Кишлак", "madk1d", "тёмный принц"] as artist}<button onclick={() => { query = artist; search(); }}>{artist}<span>↗</span></button>{/each}</div>
+        </div>
         {#if error}<div class="error"><AlertCircle size={18}/>{error}</div>{/if}
-        {#if tracks.length}<div class="results-heading"><h2>Результаты Audius</h2><span>{tracks.length} треков</span></div><div class="track-list">{#each tracks as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{:else if !loading && !error}<div class="empty-state"><div class="empty-icon"><Music2 size={30}/></div><h3>Что будем слушать?</h3><p>Введи название композиции или имя исполнителя.</p></div>{/if}
-        <YouTubeSearch />
+        {#if tracks.length}<div class="results-heading"><div><div class="search-section-kicker">ГОТОВО К ПРОСЛУШИВАНИЮ</div><h2>Результаты поиска</h2></div><span>{tracks.length} треков · Audius</span></div><div class="track-list">{#each tracks as track}<TrackRow {track} {current} {playing} {favorites} {play} {toggleFavorite}/>{/each}</div>{:else if !loading && !error}<div class="empty-state search-empty"><div class="empty-icon"><Music2 size={30}/></div><h3>С чего начнём?</h3><p>Введи имя исполнителя или название песни — поиск покажет доступные совпадения.</p></div>{/if}
+        <div class="youtube-search-wrap"><div class="search-section-kicker">ВИДЕО И МУЗЫКА</div><YouTubeSearch /></div>
       {:else if activeTab === "Настройки"}
         <div class="page-title"><div class="eyebrow muted">ПОДКЛЮЧЕНИЕ И АККАУНТЫ</div><h1>Настройки</h1><p>Защищённое хранение данных музыкальных сервисов на этом компьютере.</p></div>
         <div class="settings-panel" style="max-width:720px;padding:24px;border:1px solid var(--border);border-radius:18px;background:var(--panel);">
